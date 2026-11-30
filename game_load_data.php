@@ -12,4 +12,3 @@ if(isset($_SESSION['accountID'])) {
 }
 echo json_encode($gameData); 
 ?>
-

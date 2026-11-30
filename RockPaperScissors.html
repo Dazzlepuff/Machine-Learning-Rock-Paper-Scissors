@@ -350,8 +350,8 @@
             updateDataFormData.append('winsSet', playerScore);
             updateDataFormData.append('lossesSet', computerScore);
 
+            // Updates user's wins / losses in database
             fetch('game_update_data.php', {method: 'POST', body: updateDataFormData})
-            .then(response => response.json()).then(testData => {console.log(testData)});
         }
 
         function addHistoryEntry(playerChoice, computerChoice, outcomeClass, outcomeLabel) {
@@ -412,12 +412,20 @@
 
             updateStats();
             addHistoryEntry(playerChoice, computerChoice, outcomeClass, outcomeLabel);
+
+            //Store played round in the database
+            var addRoundFormData = new FormData();
+            addRoundFormData.append('outcomeSet', outcomeLabel);
+            addRoundFormData.append('playerChoiceSet', playerChoice);
+            addRoundFormData.append('computerChoiceSet', computerChoice);
+
+            // Inserts new round row into rounds table in database
+            fetch('game_store_round.php', {method: 'POST', body: addRoundFormData});
         }
 
         function resetGame() {
             playerScore = 0;
             computerScore = 0;
-
 
             document.getElementById('player-choice-label').textContent = '-';
             document.getElementById('player-choice-box').textContent = '-';
@@ -428,6 +436,8 @@
             const historyList = document.getElementById('history-list');
             historyList.innerHTML = '<p class="history-empty" id="history-empty">No previous moves yet</p>';
 
+            // Removes users round entries in database
+            fetch('game_reset_data.php', {method: 'POST'});
             updateStats();
         }
 
@@ -436,7 +446,6 @@
         document.getElementById('scissors-btn').addEventListener('click', () => playRound('Scissors'));
         document.getElementById('reset-btn').addEventListener('click', resetGame);
         document.getElementById('logout-btn').addEventListener('click', () => {
-            //fetch('user_logout.php', {method: 'POST'});
             window.location.replace('user_logout.php');
             document.getElementById('results-text').textContent = 'Logged out - game reset';
         });

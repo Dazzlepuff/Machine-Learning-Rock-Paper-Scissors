@@ -29,7 +29,6 @@ if($_SERVER["REQUEST_METHOD"] == "POST") {
         $_SESSION['username'] = $result_row['Username'];
         $_SESSION['wins'] = $result_row['Wins'];
         $_SESSION['losses'] = $result_row['Losses'];
-        #echo "Welcome " . $_SESSION['username'] . "!"; 
         header("Location: RockPaperScissors.html"); # Redirect after successful login
     } else {
         $_SESSION['login failed'] = true;
