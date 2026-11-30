@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Machine Learning Rock Paper Scissors</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #888888;
+            color: #111111;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top header bar */
+        header {
+            background-color: #4d4d4d;
+            color: #ffffff;
+            padding: 14px 28px;
+            font-size: 32px;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        /* Main 3-column layout */
+        .main-layout {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 185px 1fr 220px;
+            gap: 24px;
+            padding: 18px 20px;
+            align-items: stretch;
+        }
+
+        /* Left and right rounded sidebars */
+        .sidebar {
+            background-color: #595959;
+            border: 2px solid #111111;
+            border-radius: 36px;
+            padding: 20px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Left sidebar cards & buttons */
+        .sidebar-btn {
+            background-color: #000000;
+            color: #ffffff;
+            border: none;
+            border-radius: 16px;
+            padding: 12px 16px;
+            font-size: 20px;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: center;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        .sidebar-btn:hover {
+            transform: scale(1.04);
+            background-color: #222222;
+        }
+
+        .sidebar-btn:active {
+            transform: scale(0.98);
+        }
+
+        .stat-card {
+            background-color: #000000;
+            color: #ffffff;
+            border-radius: 18px;
+            padding: 14px 16px;
+            font-size: 18px;
+            line-height: 1.5;
+            text-align: left;
+        }
+
+        /* Center game area */
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 12px 16px;
+            gap: 18px;
+        }
+
+        .game-title {
+            font-size: 30px;
+            font-weight: 600;
+            color: #111111;
+            text-align: center;
+        }
+
+        /* Top section: what you & AI chose + result */
+        .choices-result-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+        }
+
+        .chosen-cards {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .chosen-outer {
+            background-color: #666666;
+            border: 2px solid #111111;
+            border-radius: 26px;
+            padding: 14px 18px 18px;
+            width: 220px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chosen-label {
+            color: #ffffff;
+            font-size: 19px;
+            font-weight: 500;
+        }
+
+        .chosen-inner {
+            background-color: #000000;
+            color: #ffffff;
+            border-radius: 20px;
+            width: 165px;
+            height: 105px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 500;
+        }
+
+        #results-text {
+            font-size: 28px;
+            font-weight: 600;
+            color: #111111;
+            text-align: center;
+            min-height: 36px;
+        }
+
+        /* Bottom section: move selection buttons */
+        .moves-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+        }
+
+        .choose-prompt {
+            font-size: 22px;
+            font-weight: 500;
+            color: #111111;
+        }
+
+        .move-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .move-btn {
+            background-color: #000000;
+            color: #ffffff;
+            border: 2px solid #000000;
+            border-radius: 28px;
+            width: 190px;
+            height: 175px;
+            font-size: 36px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .move-btn:hover {
+            transform: scale(1.05);
+            background-color: #1f1f1f;
+            border-color: #ffffff;
+        }
+
+        .move-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Right sidebar: previous moves history */
+        .history-sidebar {
+            max-height: calc(100vh - 108px);
+            overflow-y: auto;
+        }
+
+        .history-empty {
+            color: #e0e0e0;
+            font-size: 16px;
+            text-align: center;
+            margin-top: 12px;
+        }
+
+        .history-card {
+            border-radius: 18px;
+            padding: 12px 14px;
+            color: #ffffff;
+            font-size: 17px;
+            font-weight: 500;
+            line-height: 1.4;
+            flex-shrink: 0;
+        }
+
+        .history-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .history-badge {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            background-color: rgba(0, 0, 0, 0.25);
+            padding: 2px 8px;
+            border-radius: 999px;
+            flex-shrink: 0;
+        }
+
+        .history-win {
+            background-color: #28b446;
+        }
+
+        .history-loss {
+            background-color: #e51c24;
+        }
+
+        .history-tie {
+            background-color: #00a2e8;
+        }
+
+        @media (max-width: 900px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .history-sidebar {
+                max-height: 300px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>Machine Learning Rock Paper Scissors</header>
+
+    <main class="main-layout">
+        <!-- Left Sidebar: Controls & Scoreboard -->
+        <aside class="sidebar">
+            <button id="logout-btn" class="sidebar-btn">Logout</button>
+            <button id="reset-btn" class="sidebar-btn">Reset</button>
+
+            <div class="stat-card" id="scoreboard">
+                <div>Wins: <span id="player-score">0</span></div>
+                <div>Losses: <span id="computer-score">0</span></div>
+            </div>
+
+            <div class="stat-card">
+                <div>Win Rate:</div>
+                <div><span id="win-rate">0</span>%</div>
+            </div>
+        </aside>
+
+        <!-- Center Area: Choices on Top, Move Buttons on Bottom -->
+        <section class="game-area">
+            <h1 class="game-title">The Game</h1>
+
+            <!-- Top: What you chose and what AI chose -->
+            <div class="choices-result-section">
+                <div class="chosen-cards">
+                    <div class="chosen-outer">
+                        <div class="chosen-label">You chose: <span id="player-choice-label">-</span></div>
+                        <div class="chosen-inner" id="player-choice-box">-</div>
+                    </div>
+                    <div class="chosen-outer">
+                        <div class="chosen-label">AI chose: <span id="ai-choice-label">-</span></div>
+                        <div class="chosen-inner" id="ai-choice-box">-</div>
+                    </div>
+                </div>
+                <p id="results-text">Make a move to start</p>
+            </div>
+
+            <!-- Bottom: Move Buttons -->
+            <div class="moves-section">
+                <p class="choose-prompt">Choose your move...</p>
+                <div class="move-buttons">
+                    <button id="rock-btn" class="move-btn">Rock</button>
+                    <button id="paper-btn" class="move-btn">Paper</button>
+                    <button id="scissors-btn" class="move-btn">Scissors</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Sidebar: Previous Moves -->
+        <aside class="sidebar history-sidebar" id="history-list">
+            <p class="history-empty" id="history-empty">No previous moves yet</p>
+        </aside>
+    </main>
+
+    <script>
+        let playerScore = 0;
+        let computerScore = 0;
+
+        // Set player's wins & losses to the values stored in the database 
+        fetch('game_load_data.php').then(response => response.json())
+            .then(gameData => {
+                playerScore = gameData.wins;
+                computerScore = gameData.losses;
+                updateStats();
+            });
+
+        function updateStats() {
+            document.getElementById('player-score').textContent = playerScore;
+            document.getElementById('computer-score').textContent = computerScore;
+            const rate = (playerScore + computerScore) > 0 ? Math.round((playerScore / (playerScore + computerScore)) * 100) : 0;
+            document.getElementById('win-rate').textContent = rate;
+
+            var updateDataFormData = new FormData();
+            updateDataFormData.append('winsSet', playerScore);
+            updateDataFormData.append('lossesSet', computerScore);
+
+            fetch('game_update_data.php', {method: 'POST', body: updateDataFormData})
+            .then(response => response.json()).then(testData => {console.log(testData)});
+        }
+
+        function addHistoryEntry(playerChoice, computerChoice, outcomeClass, outcomeLabel) {
+            const historyList = document.getElementById('history-list');
+            const emptyMsg = document.getElementById('history-empty');
+            if (emptyMsg) {
+                emptyMsg.remove();
+            }
+
+            const card = document.createElement('div');
+            card.className = `history-card ${outcomeClass}`;
+            card.innerHTML = `
+                <div class="history-top">
+                    <span>You: ${playerChoice}</span>
+                    <span class="history-badge">${outcomeLabel}</span>
+                </div>
+                <div>AI: ${computerChoice}</div>
+            `;
+
+            // Show newest move at the top of the right sidebar
+            historyList.prepend(card);
+        }
+
+        function playRound(playerChoice) {
+            const choices = ['Rock', 'Paper', 'Scissors'];
+            const randomIndex = Math.floor(Math.random() * choices.length);
+            const computerChoice = choices[randomIndex];
+
+            let resultMessage = '';
+            let outcomeClass = '';
+            let outcomeLabel = '';
+
+            if (playerChoice === computerChoice) {
+                resultMessage = "It's a tie!";
+                outcomeClass = 'history-tie';
+                outcomeLabel = 'Tie';
+            } else if (
+                (playerChoice === 'Rock' && computerChoice === 'Scissors') ||
+                (playerChoice === 'Paper' && computerChoice === 'Rock') ||
+                (playerChoice === 'Scissors' && computerChoice === 'Paper')
+            ) {
+                playerScore++;
+                resultMessage = 'You win!';
+                outcomeClass = 'history-win';
+                outcomeLabel = 'Win';
+            } else {
+                computerScore++;
+                resultMessage = 'AI Wins!';
+                outcomeClass = 'history-loss';
+                outcomeLabel = 'Loss';
+            }
+
+            document.getElementById('player-choice-label').textContent = playerChoice;
+            document.getElementById('player-choice-box').textContent = playerChoice;
+            document.getElementById('ai-choice-label').textContent = computerChoice;
+            document.getElementById('ai-choice-box').textContent = computerChoice;
+            document.getElementById('results-text').textContent = resultMessage;
+
+            updateStats();
+            addHistoryEntry(playerChoice, computerChoice, outcomeClass, outcomeLabel);
+        }
+
+        function resetGame() {
+            playerScore = 0;
+            computerScore = 0;
+
+
+            document.getElementById('player-choice-label').textContent = '-';
+            document.getElementById('player-choice-box').textContent = '-';
+            document.getElementById('ai-choice-label').textContent = '-';
+            document.getElementById('ai-choice-box').textContent = '-';
+            document.getElementById('results-text').textContent = 'Make a move to start';
+
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = '<p class="history-empty" id="history-empty">No previous moves yet</p>';
+
+            updateStats();
+        }
+
+        document.getElementById('rock-btn').addEventListener('click', () => playRound('Rock'));
+        document.getElementById('paper-btn').addEventListener('click', () => playRound('Paper'));
+        document.getElementById('scissors-btn').addEventListener('click', () => playRound('Scissors'));
+        document.getElementById('reset-btn').addEventListener('click', resetGame);
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            //fetch('user_logout.php', {method: 'POST'});
+            window.location.replace('user_logout.php');
+            document.getElementById('results-text').textContent = 'Logged out - game reset';
+        });
+    </script>
+
+</body>
+
+</html>

@@ -17,7 +17,7 @@
     </h2> <br>
     <a href="./user_login.php"><button type="button">Account Login</button></a> <br> <br>
     <a href="./user_registration.php"><button type="button">Account Registration</button></a> <br> <br>
-    <a href="./game.php?guest=true"><button type="button">Guest Login</button></a>
+    <a href="./RockPaperScissors.html?guest=true"><button type="button">Guest Login</button></a>
 
 </body>
 </html>
