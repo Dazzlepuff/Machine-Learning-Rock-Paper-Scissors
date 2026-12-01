@@ -1,6 +1,6 @@
 # Azure classroom demo
 
-This branch runs the existing PHP app on one Azure App Service instance, with
+The app runs on one Azure App Service instance, with
 Azure Database for MySQL Flexible Server. Everyone can open the same HTTPS URL
 on their own phone and choose Guest Login or register their own account.
 Each browser has its own session and Markov model. Learning still clears on
@@ -28,7 +28,8 @@ allowed region before creating either resource.
 
 1. Search for **App Services**, select **Create > Web App**.
 2. Select `rg-rps-demo`.
-3. Choose a globally unique app name, for example `se480-rps-yourteam`.
+3. The Team 2 web app is named `se480-rps-team2`. Use a different globally
+   unique name only if creating a separate deployment.
 4. Set **Publish** to **Code**, **Operating System** to **Linux**, and runtime
    to **PHP 8.4** if offered; **PHP 8.3** also supports this code.
 5. Create an App Service plan in the same region. Choose **Basic B1**, with
@@ -49,15 +50,18 @@ allowed region before creating either resource.
 
 1. Search for **Azure Database for MySQL flexible servers**, select **Create**.
 2. Select `rg-rps-demo` and the same region as the web app.
-3. Choose a unique server name, for example `se480-rps-db-yourteam`.
+3. The Team 2 MySQL server is named `se-rps-db-team2`. Use a different unique
+   name only if creating a separate deployment.
 4. Select a supported MySQL 8.x version, preferably **8.4** when offered.
 5. Select the development workload and the smallest available **Burstable**
    compute size suitable for your subscription (B1ms when offered). Use the
    minimum storage offered, and leave high availability disabled for this demo.
-6. Choose **MySQL authentication**. Set an administrator name such as
-   `rpsadmin` and generate a strong password. Save it in your password manager;
+6. Choose **MySQL authentication**. Set an administrator name and generate a
+   strong password. Save the exact username and password in your password manager;
    do not put it in source code or the deployment ZIP.
 7. Under **Networking**, choose **Public access (allowed IP addresses)**.
+   Enable **Allow public access to this resource through the internet using a
+   public IP address** so the app can connect through the firewall rules below.
    Do not allow the entire internet. We will add only the web app's outbound IPs.
 8. Keep encrypted connections/TLS enabled. Keep `lower_case_table_names` at
    its default of `1`, matching the project's existing table names.
@@ -65,8 +69,8 @@ allowed region before creating either resource.
 10. Open the server, go to **Databases**, and add `rock_paper_scissors`.
     If the portal asks, select character set `utf8mb4` and collation
     `utf8mb4_general_ci`.
-11. Copy its **Server name/FQDN**, such as
-    `se480-rps-db-yourteam.mysql.database.azure.com`.
+11. Copy its **Server name/FQDN**. For Team 2 this is
+    `se-rps-db-team2.mysql.database.azure.com`.
 
 For this short-lived demo the initial import uses the administrator account.
 Step 7 creates a database-scoped application user, so the running app will not
@@ -74,9 +78,10 @@ keep using the administrator credentials.
 
 ## 4. Allow the web app to connect to MySQL
 
-1. Open the App Service's **Properties** page.
-2. Copy the addresses in **Outbound IP Addresses** and **Additional Outbound
-   IP Addresses** (also called possible outbound addresses).
+1. Open the App Service's **Networking** page and find **Outbound addresses**.
+2. Copy all outbound addresses. If the portal does not show them, open
+   **Overview > JSON View** and find `outboundIpAddresses` and
+   `possibleOutboundIpAddresses`. Use outbound addresses for these rules.
 3. Open MySQL **Networking > Firewall rules**.
 4. Add a rule for each distinct IP address. Give each rule a name such as
    `webapp-01` and use that IP for both the start and end address. Save.
@@ -93,9 +98,9 @@ Add the following values, then **Apply**:
 
 | Name | Value |
 | --- | --- |
-| `DB_HOST` | The MySQL server's full hostname from step 3 |
+| `DB_HOST` | `se-rps-db-team2.mysql.database.azure.com` |
 | `DB_DATABASE` | `rock_paper_scissors` |
-| `DB_USERNAME` | The MySQL administrator name, initially `rpsadmin` |
+| `DB_USERNAME` | The administrator login shown on the MySQL server Overview, matching its case exactly |
 | `DB_PASSWORD` | The MySQL administrator password, initially |
 | `DB_SSL_CA` | `/etc/ssl/certs/ca-certificates.crt` |
 | `RPS_PASSWORD_KEY` | A new random value generated below; save it and keep it stable |
@@ -131,17 +136,18 @@ On your Windows computer, install Azure CLI once if needed:
 winget install --exact --id Microsoft.AzureCLI
 ```
 
-Fully restart your terminal application after installation. In PowerShell:
+Fully restart your terminal application after installation. Open PowerShell
+in the repository root. Select the subscription ID shown on the web app's
+Overview page, then deploy:
 
 ```powershell
-cd C:\Users\Chils\Documents\SE480\Machine-Learning-Rock-Paper-Scissors
-git switch demo/azure-classroom
 az login
 az account list --output table
-az account set --subscription "YOUR-SUBSCRIPTION-ID"
+$subscriptionId = Read-Host 'Subscription ID from the web app Overview page'
+az account set --subscription $subscriptionId
 
 $resourceGroup = 'rg-rps-demo'
-$webApp = 'YOUR-ACTUAL-APP-SERVICE-NAME'
+$webApp = 'se480-rps-team2'
 $packagePath = Join-Path $PWD 'rps-demo.zip'
 
 Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
@@ -165,8 +171,9 @@ If `az login` cannot open a browser, use `az login --use-device-code`.
 This ZIP command includes `.user.ini` and uses Linux-compatible entry names,
 including on Windows PowerShell 5.1. Do not ZIP the containing project folder; `public/`,
 `config/`, `deploy/`, and `database/schema.sql` must be at the ZIP's top level.
-The ZIP contains no SQL backup, sample accounts, Git history, tests, or actual
-Azure credentials. There are no build dependencies to install on Azure.
+The ZIP contains the application, deployment configuration, and database schema.
+Azure credentials stay in app settings. There are no build dependencies to
+install on Azure.
 
 ## 7. Import the fresh schema and create the app user
 
@@ -232,7 +239,7 @@ password should no longer be in the app settings. Keep it in your password manag
 3. In an incognito/private window, register a new disposable account, log in,
    play rounds, and log out. Log in again to verify the stored scores load.
 4. Open the site on a phone using mobile data to verify it is publicly reachable.
-5. Check that `/config/db_login.php`, `/database/db_backup.sql`, and
+5. Check that `/config/db_login.php`, `/database/schema.sql`, and
    `/.user.ini` are blocked or return 404. They must never download as files.
 6. Open the browser Network panel after login and confirm the session cookie
    has `Secure`, `HttpOnly`, and `SameSite=Lax`.

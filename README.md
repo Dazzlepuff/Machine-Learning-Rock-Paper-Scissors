@@ -10,7 +10,6 @@ config/
   db_login.php                 Database connection settings
   database.php                 Shared connection with optional verified TLS
 database/
-  db_backup.sql                Existing MySQL database dump
   schema.sql                   Empty tables for a fresh deployment
 deploy/
   nginx.conf                   Azure PHP web root configuration
@@ -30,12 +29,12 @@ public/                        Web server document root
 
 ## Local setup
 
-1. Install PHP with `mysqli` and mysqlnd support, and MySQL 8.0 (the dump's
-   source version).
+1. Install PHP with `mysqli` and mysqlnd support, and MySQL 8.0 or 8.4.
 2. Create a database named `rock_paper_scissors` and import
-   `database/db_backup.sql` into it. The dump replaces the existing tables and
-   includes the original sample accounts.
-3. Set the connection details in `config/db_login.php` for your environment.
+   `database/schema.sql` into it. This creates the tables without seeded accounts
+   or replacing existing tables. Register an account through the app.
+3. Set `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in your environment
+   if they differ from the local defaults in `config/db_login.php`.
 4. From the repository root, start the PHP development server:
 
    ```sh

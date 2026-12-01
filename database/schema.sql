@@ -1,4 +1,4 @@
--- Fresh demo database: existing table structure, without sample accounts or DROP statements.
+-- Initial schema for a new rock_paper_scissors database.
 CREATE TABLE IF NOT EXISTS `account` (
   `AccountID` int NOT NULL AUTO_INCREMENT,
   `Username` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
