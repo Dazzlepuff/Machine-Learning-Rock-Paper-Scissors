@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once 'db_login.php';
+require_once __DIR__ . '/../config/db_login.php';
 $key = '4cbdaf72152f4e081707dda2d49b91be';
 $conn = new mysqli($hn, $un, $pw, $db);
 if($conn -> connect_error) die ("Fatal Error");

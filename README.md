@@ -1,0 +1,78 @@
+# Machine Learning Rock Paper Scissors
+
+A small PHP/MySQL rock-paper-scissors application with account registration,
+login, guest play, scores, and round history.
+
+## Project layout
+
+```text
+config/
+  db_login.php                 Database connection settings
+database/
+  db_backup.sql                Existing MySQL database dump
+public/                        Web server document root
+  RockPaperScissors.html       Game page
+  user_*.php                   Account pages and request handlers
+  game_*.php                   Game data request handlers
+  assets/
+    css/
+      styles.css               Account page styles
+      game.css                 Game page styles
+    js/
+      markov.js                Adaptive move prediction
+      game.js                  Game logic and data requests
+```
+
+## Local setup
+
+1. Install PHP with `mysqli` and mysqlnd support, and MySQL 8.0 (the dump's
+   source version).
+2. Create a database named `rock_paper_scissors` and import
+   `database/db_backup.sql` into it. The dump replaces the existing tables and
+   includes the original sample accounts.
+3. Set the connection details in `config/db_login.php` for your environment.
+4. From the repository root, start the PHP development server:
+
+   ```sh
+   php -S localhost:8000 -t public
+   ```
+
+5. Open `http://localhost:8000/user_login_menu.php` to log in, register, or play
+   as a guest.
+
+## Deployment
+
+Point your PHP-enabled web server's document root to `public/`. Keep `config/`
+and `database/` outside that document root, and allow PHP to read the config.
+The existing page names, form actions, redirects, and game endpoint names are
+unchanged relative to the document root. Use `/user_login_menu.php` as the
+entry page. The PHP development server is for local use only.
+
+This reorganization preserves the existing application behavior. It does not
+add a framework, dependencies, a build step, or changes to authentication,
+database queries, or game rules.
+Existing database credentials and password encryption keys remain unchanged;
+review those and the existing SQL input handling before deploying publicly.
+
+## Computer moves
+
+The computer uses the Markov portion of
+[TempRPS's model](https://github.com/Dazzlepuff/TempRPS/blob/33bcdae247270d0961a9cfaa85dc94bc09fa6e80/backend/rps_ai.py),
+ported to `public/assets/js/markov.js`. It blends overall move frequencies with
+patterns from the last one to four moves. Older observations lose half their
+weight every 50 rounds, and patterns with little evidence have less influence.
+It samples a predicted player move from those probabilities and plays the move
+that beats it, matching the source's default temperature of 1.
+
+The model chooses before observing the current move. It starts with equal
+probabilities and learns only from rounds played on the current page; Reset
+and page reload clear its learning. Stored MySQL rounds are unchanged and are
+not loaded into the model. Only the Markov algorithm was ported; TempRPS's
+outcome-based adjustments, Python server, storage, and account system are not
+included. No additional runtime or packages are needed.
+
+Run the JavaScript checks with Node.js:
+
+```sh
+node --test tests/markov.test.cjs
+```

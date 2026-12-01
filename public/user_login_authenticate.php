@@ -1,7 +1,7 @@
 <?php
 session_start();
 # Connect to mysql database (Requires an already created database with the name in db_login.php)
-require_once 'db_login.php'; #db_login.php stores the database hostname, username, password, and db name
+require_once __DIR__ . '/../config/db_login.php'; #db_login.php stores the database hostname, username, password, and db name
 $key = '4cbdaf72152f4e081707dda2d49b91be'; #$key is used for encrypting the entered password
 $conn = new mysqli($hn, $un, $pw, $db);
 if($conn -> connect_error) die ("Fatal Error");
