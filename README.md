@@ -8,9 +8,13 @@ login, guest play, scores, and round history.
 ```text
 config/
   db_login.php                 Database connection settings
+  database.php                 Shared connection with optional verified TLS
 database/
-  db_backup.sql                Existing MySQL database dump
+  schema.sql                   Empty tables for a fresh deployment
+deploy/
+  nginx.conf                   Azure PHP web root configuration
 public/                        Web server document root
+  index.php                    Redirects / to the login menu
   RockPaperScissors.html       Game page
   user_*.php                   Account pages and request handlers
   game_*.php                   Game data request handlers
@@ -25,12 +29,12 @@ public/                        Web server document root
 
 ## Local setup
 
-1. Install PHP with `mysqli` and mysqlnd support, and MySQL 8.0 (the dump's
-   source version).
+1. Install PHP with `mysqli` and mysqlnd support, and MySQL 8.0 or 8.4.
 2. Create a database named `rock_paper_scissors` and import
-   `database/db_backup.sql` into it. The dump replaces the existing tables and
-   includes the original sample accounts.
-3. Set the connection details in `config/db_login.php` for your environment.
+   `database/schema.sql` into it. This creates the tables without seeded accounts
+   or replacing existing tables. Register an account through the app.
+3. Set `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in your environment
+   if they differ from the local defaults in `config/db_login.php`.
 4. From the repository root, start the PHP development server:
 
    ```sh
@@ -48,11 +52,13 @@ The existing page names, form actions, redirects, and game endpoint names are
 unchanged relative to the document root. Use `/user_login_menu.php` as the
 entry page. The PHP development server is for local use only.
 
-This reorganization preserves the existing application behavior. It does not
-add a framework, dependencies, a build step, or changes to authentication,
-database queries, or game rules.
-Existing database credentials and password encryption keys remain unchanged;
-review those and the existing SQL input handling before deploying publicly.
+For the classroom deployment, follow [the Azure walkthrough](docs/azure-demo.md).
+Database settings read environment variables with the existing local defaults.
+The deployment uses verified database TLS, prepared SQL statements, and secure
+session cookies. The existing password encryption format is retained, so use
+disposable demo passwords. `public/.user.ini` applies the HTTPS cookie and error
+settings under PHP-FPM; the local `php -S` server does not load that file.
+Game rules and Markov learning are unchanged.
 
 ## Computer moves
 
