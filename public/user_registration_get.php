@@ -1,11 +1,13 @@
 <?php
 session_start();
-require_once __DIR__ . '/../config/db_login.php';
-$key = '4cbdaf72152f4e081707dda2d49b91be';
-$conn = new mysqli($hn, $un, $pw, $db);
-if($conn -> connect_error) die ("Fatal Error");
+require_once __DIR__ . '/../config/database.php';
+$conn = db_connect();
 
 if(isset($_POST['username'])) {
+    if (!is_string($_POST['username']) || !is_string($_POST['password'] ?? null)) {
+        http_response_code(400);
+        exit('Invalid registration details.');
+    }
     $username = trim($_POST['username']);
     $password = trim($_POST['password']);
 
@@ -17,8 +19,9 @@ if(isset($_POST['username'])) {
     if($username_check_result->num_rows > 0) {
         $_SESSION['registrationStatus'] = 2;
     } else {
-        $account_statement = "INSERT INTO Account (Username, Password, Wins, Losses) VALUES ('$username', AES_ENCRYPT('$password', '$key'), '0', '0')";
-        if($conn->query($account_statement)) {
+        $account_statement = $conn->prepare('INSERT INTO Account (Username, Password, Wins, Losses) VALUES (?, AES_ENCRYPT(?, ?), 0, 0)');
+        $account_statement->bind_param('sss', $username, $password, $key);
+        if($account_statement->execute()) {
             $_SESSION['registrationStatus'] = 1;
         } else {
             $_SESSION['registrationStatus'] = 3;

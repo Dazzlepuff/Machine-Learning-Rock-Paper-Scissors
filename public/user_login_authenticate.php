@@ -1,17 +1,13 @@
 <?php
 session_start();
-# Connect to mysql database (Requires an already created database with the name in db_login.php)
-require_once __DIR__ . '/../config/db_login.php'; #db_login.php stores the database hostname, username, password, and db name
-$key = '4cbdaf72152f4e081707dda2d49b91be'; #$key is used for encrypting the entered password
-$conn = new mysqli($hn, $un, $pw, $db);
-if($conn -> connect_error) die ("Fatal Error");
-
-$query = "SELECT * FROM Account";
-$result = $conn -> query($query);
-if(!$result) die ("Fatal Error");
-$rows = $result -> num_rows;
+require_once __DIR__ . '/../config/database.php';
+$conn = db_connect();
 if($_SERVER["REQUEST_METHOD"] == "POST") {
     # Get username and password from the form in user_login.php
+    if (!is_string($_POST['username'] ?? null) || !is_string($_POST['password'] ?? null)) {
+        http_response_code(400);
+        exit('Invalid login details.');
+    }
     $username = trim($_POST['username']);
     $password = trim($_POST['password']);
 
@@ -23,6 +19,7 @@ if($_SERVER["REQUEST_METHOD"] == "POST") {
 
     # If there is a row in the result, then an account matches the entered username and password
     if($statement_result->num_rows > 0) {
+        session_regenerate_id(true);
         # Store the account's info to the session so other pages can access it
         $result_row = mysqli_fetch_assoc($statement_result);
         $_SESSION['accountID'] = $result_row['AccountID'];

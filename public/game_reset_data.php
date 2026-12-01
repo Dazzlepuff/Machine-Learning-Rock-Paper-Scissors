@@ -1,9 +1,10 @@
 <?php session_start(); 
-require_once __DIR__ . '/../config/db_login.php';
-$conn = new mysqli($hn, $un, $pw, $db);
-if($conn -> connect_error) die ("Fatal Error");
+require_once __DIR__ . '/../config/database.php';
+$conn = db_connect();
 
 if(isset($_SESSION['accountID'])) {
-    $resetDataQuery = $conn->query("DELETE FROM Rounds WHERE AccountID={$_SESSION['accountID']}");
+    $resetDataQuery = $conn->prepare('DELETE FROM Rounds WHERE AccountID = ?');
+    $resetDataQuery->bind_param('i', $_SESSION['accountID']);
+    $resetDataQuery->execute();
 }
 ?>

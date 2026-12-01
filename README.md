@@ -8,9 +8,14 @@ login, guest play, scores, and round history.
 ```text
 config/
   db_login.php                 Database connection settings
+  database.php                 Shared connection with optional verified TLS
 database/
   db_backup.sql                Existing MySQL database dump
+  schema.sql                   Empty tables for a fresh deployment
+deploy/
+  nginx.conf                   Azure PHP web root configuration
 public/                        Web server document root
+  index.php                    Redirects / to the login menu
   RockPaperScissors.html       Game page
   user_*.php                   Account pages and request handlers
   game_*.php                   Game data request handlers
@@ -48,11 +53,13 @@ The existing page names, form actions, redirects, and game endpoint names are
 unchanged relative to the document root. Use `/user_login_menu.php` as the
 entry page. The PHP development server is for local use only.
 
-This reorganization preserves the existing application behavior. It does not
-add a framework, dependencies, a build step, or changes to authentication,
-database queries, or game rules.
-Existing database credentials and password encryption keys remain unchanged;
-review those and the existing SQL input handling before deploying publicly.
+For the classroom deployment, follow [the Azure walkthrough](docs/azure-demo.md).
+Database settings read environment variables with the existing local defaults.
+The deployment uses verified database TLS, prepared SQL statements, and secure
+session cookies. The existing password encryption format is retained, so use
+disposable demo passwords. `public/.user.ini` applies the HTTPS cookie and error
+settings under PHP-FPM; the local `php -S` server does not load that file.
+Game rules and Markov learning are unchanged.
 
 ## Computer moves
 

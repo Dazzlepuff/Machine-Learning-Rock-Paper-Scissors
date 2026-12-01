@@ -1,14 +1,20 @@
 <?php session_start(); 
-require_once __DIR__ . '/../config/db_login.php';
-$conn = new mysqli($hn, $un, $pw, $db);
-if($conn -> connect_error) die ("Fatal Error");
+require_once __DIR__ . '/../config/database.php';
+$conn = db_connect();
 
 if(isset($_SESSION['accountID'])) {
-    $outcome = $_POST['outcomeSet'];
-    $playerChoice = $_POST['playerChoiceSet'];
-    $computerChoice = $_POST['computerChoiceSet'];
+    $outcome = $_POST['outcomeSet'] ?? null;
+    $playerChoice = $_POST['playerChoiceSet'] ?? null;
+    $computerChoice = $_POST['computerChoiceSet'] ?? null;
+    if (!in_array($outcome, ['Win', 'Loss', 'Tie'], true)
+        || !in_array($playerChoice, ['Rock', 'Paper', 'Scissors'], true)
+        || !in_array($computerChoice, ['Rock', 'Paper', 'Scissors'], true)) {
+        http_response_code(400);
+        exit('Invalid round.');
+    }
 
-    $storeRoundQuery = $conn->query("INSERT INTO Rounds (AccountID, Outcome, PlayerChoice, ComputerChoice) VALUES ({$_SESSION['accountID']}, '{$outcome}', '{$playerChoice}', '{$computerChoice}')");
-    # $storeRoundQuery = $conn->query("INSERT INTO Round VALUES ({$_SESSION['accountID']}, {$outcome}, {$playerChoice}, {$computerChoice})");
+    $storeRoundQuery = $conn->prepare('INSERT INTO Rounds (AccountID, Outcome, PlayerChoice, ComputerChoice) VALUES (?, ?, ?, ?)');
+    $storeRoundQuery->bind_param('isss', $_SESSION['accountID'], $outcome, $playerChoice, $computerChoice);
+    $storeRoundQuery->execute();
 }
 ?>
