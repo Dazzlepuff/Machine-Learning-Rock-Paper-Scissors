@@ -1,78 +1,46 @@
-# Machine Learning Rock Paper Scissors
+# Adaptive Rock Paper Scissors
 
-A small PHP/MySQL rock-paper-scissors application with account registration,
-login, guest play, scores, and round history.
+The computer learns which move you tend to play after a particular sequence. It makes its choice before observing the current round. The predictor runs in JavaScript, so you can test it without starting the PHP or MySQL services.
 
-## Project layout
-
-```text
-config/
-  db_login.php                 Database connection settings
-database/
-  db_backup.sql                Existing MySQL database dump
-public/                        Web server document root
-  RockPaperScissors.html       Game page
-  user_*.php                   Account pages and request handlers
-  game_*.php                   Game data request handlers
-  assets/
-    css/
-      styles.css               Account page styles
-      game.css                 Game page styles
-    js/
-      markov.js                Adaptive move prediction
-      game.js                  Game logic and data requests
-```
-
-## Local setup
-
-1. Install PHP with `mysqli` and mysqlnd support, and MySQL 8.0 (the dump's
-   source version).
-2. Create a database named `rock_paper_scissors` and import
-   `database/db_backup.sql` into it. The dump replaces the existing tables and
-   includes the original sample accounts.
-3. Set the connection details in `config/db_login.php` for your environment.
-4. From the repository root, start the PHP development server:
-
-   ```sh
-   php -S localhost:8000 -t public
-   ```
-
-5. Open `http://localhost:8000/user_login_menu.php` to log in, register, or play
-   as a guest.
-
-## Deployment
-
-Point your PHP-enabled web server's document root to `public/`. Keep `config/`
-and `database/` outside that document root, and allow PHP to read the config.
-The existing page names, form actions, redirects, and game endpoint names are
-unchanged relative to the document root. Use `/user_login_menu.php` as the
-entry page. The PHP development server is for local use only.
-
-This reorganization preserves the existing application behavior. It does not
-add a framework, dependencies, a build step, or changes to authentication,
-database queries, or game rules.
-Existing database credentials and password encryption keys remain unchanged;
-review those and the existing SQL input handling before deploying publicly.
-
-## Computer moves
-
-The computer uses the Markov portion of
-[TempRPS's model](https://github.com/Dazzlepuff/TempRPS/blob/33bcdae247270d0961a9cfaa85dc94bc09fa6e80/backend/rps_ai.py),
-ported to `public/assets/js/markov.js`. It blends overall move frequencies with
-patterns from the last one to four moves. Older observations lose half their
-weight every 50 rounds, and patterns with little evidence have less influence.
-It samples a predicted player move from those probabilities and plays the move
-that beats it, matching the source's default temperature of 1.
-
-The model chooses before observing the current move. It starts with equal
-probabilities and learns only from rounds played on the current page; Reset
-and page reload clear its learning. Stored MySQL rounds are unchanged and are
-not loaded into the model. Only the Markov algorithm was ported; TempRPS's
-outcome-based adjustments, Python server, storage, and account system are not
-included. No additional runtime or packages are needed.
-
-Run the JavaScript checks with Node.js:
+## Run the predictor tests
 
 ```sh
 node --test tests/markov.test.cjs
 ```
+
+The [tests](tests/markov.test.cjs) cover repeated moves, alternating patterns, changing habits, reset behavior and the timing of predictions.
+
+## How the opponent adapts
+
+The [Markov predictor](public/assets/js/markov.js) starts with three equally likely moves. It blends overall frequencies with up to four moves of context. Rare patterns receive less weight, and an observation loses half its weight every 50 rounds. The opponent samples a likely player move and plays its counter.
+
+For example, after a long sequence of Rock, Paper, Rock, Paper, the model favors Rock next and tends to play Paper. A reset or reload clears the model. Saved account totals do not train it.
+
+## Compare the two implementations
+
+| | Browser game | [Python model and API](python/README.md) |
+| --- | --- | --- |
+| Prediction | Move frequencies and recent sequences | Same Markov features plus prior outcomes |
+| State | Browser memory for predictions, optional MySQL for account totals | SQLite for API games and JSON for the terminal game |
+| When the opponent chooses | Before adding the current move to history | Before the server accepts the player’s move |
+| Start here | [JavaScript model](public/assets/js/markov.js) | [Python model](python/backend/rps_ai.py) |
+
+The browser game runs on its own. The Python service is a separate way to experiment with persistent learning, temperature controls and round retries. The two implementations share no accounts or runtime state.
+
+To run the Python model and API tests, start in a clean Python environment at the repository root.
+
+```sh
+python -m pip install -r python/requirements.txt
+cd python
+python -m unittest discover -s tests
+```
+
+## Local browser setup
+
+Use an isolated development environment and disposable test accounts. The browser version uses PHP with mysqli and mysqlnd and a local MySQL 8 database. The Python service is optional.
+
+1. Create a fresh database named `rock_paper_scissors`. Use the schema in [the database folder](database/) only on an empty development database. The original dump replaces tables and includes sample rows.
+2. Configure the local database connection in `config/db_login.php`. Keep local credentials out of commits.
+3. From the repository root run `php -S 127.0.0.1:8000 -t public` and open [the login menu](http://127.0.0.1:8000/user_login_menu.php) to register or play as a guest.
+
+Keep the demo on loopback. Account storage and score handling require further hardening before deployment. The [Python service guide](python/README.md) explains the separate local data store and identity requirements.
