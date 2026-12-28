@@ -35,12 +35,12 @@ cd python
 python -m unittest discover -s tests
 ```
 
-## Local browser setup
+## Local account demo
 
-Use an isolated development environment and disposable test accounts. The browser version uses PHP with mysqli and mysqlnd and a local MySQL 8 database. The Python service is optional.
+For guest play, start the PHP server in step 3 and choose Guest Login. For registered play, use PHP 8.2+ with mysqli and mysqlnd, plus an empty MySQL 8 database. Use disposable local accounts.
 
-1. Create a fresh database named `rock_paper_scissors`. Use the schema in [the database folder](database/) only on an empty development database. The original dump replaces tables and includes sample rows.
-2. Configure the local database connection in `config/db_login.php`. Keep local credentials out of commits.
-3. From the repository root run `php -S 127.0.0.1:8000 -t public` and open [the login menu](http://127.0.0.1:8000/user_login_menu.php) to register or play as a guest.
+1. Import [the empty schema](database/db_backup.sql) into a new database named `rock_paper_scissors`. Existing accounts from the earlier demo require a separate reset plan. This schema does not migrate them.
+2. Supply `RPS_DB_USER` and `RPS_DB_PASSWORD` to the PHP process using a local secret store or environment. Use a dedicated application user with only SELECT, INSERT, UPDATE and DELETE on the demo tables. Optionally set `RPS_DB_HOST` and `RPS_DB_NAME`.
+3. Run `php -S 127.0.0.1:8000 -t public` and open [the menu](http://127.0.0.1:8000/user_login_menu.php). Registration accepts passwords up to 72 bytes.
 
-Keep the demo on loopback. Account storage and score handling require further hardening before deployment. The [Python service guide](python/README.md) explains the separate local data store and identity requirements.
+Guest play runs without an account. This build is intended for local use. The browser supplies scores, and the app lacks anti-CSRF tokens and login throttling. Keep it off the public internet.
