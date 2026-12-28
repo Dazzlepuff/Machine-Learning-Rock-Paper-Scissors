@@ -1,5 +1,4 @@
-// Markov portion adapted from Dazzlepuff/TempRPS backend/rps_ai.py:
-// https://github.com/Dazzlepuff/TempRPS/blob/33bcdae247270d0961a9cfaa85dc94bc09fa6e80/backend/rps_ai.py
+// Markov component adapted from python/backend/rps_ai.py.
 // Retains orders 0-4, a 50-round half-life, and support-based smoothing.
 class MarkovRPS {
     constructor() {
