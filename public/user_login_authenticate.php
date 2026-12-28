@@ -1,38 +1,22 @@
 <?php
 session_start();
-# Connect to mysql database (Requires an already created database with the name in db_login.php)
-require_once __DIR__ . '/../config/db_login.php'; #db_login.php stores the database hostname, username, password, and db name
-$key = '4cbdaf72152f4e081707dda2d49b91be'; #$key is used for encrypting the entered password
-$conn = new mysqli($hn, $un, $pw, $db);
-if($conn -> connect_error) die ("Fatal Error");
-
-$query = "SELECT * FROM Account";
-$result = $conn -> query($query);
-if(!$result) die ("Fatal Error");
-$rows = $result -> num_rows;
-if($_SERVER["REQUEST_METHOD"] == "POST") {
-    # Get username and password from the form in user_login.php
-    $username = trim($_POST['username']);
-    $password = trim($_POST['password']);
-
-    # Prepares statement for mysql, retrieves all accounts where username and password match (Assumes two accounts shouldn't share same user and pass)
-    $login_statement=$conn->prepare("SELECT * FROM Account WHERE Username = ? AND Password = AES_ENCRYPT(?,?);");
-    $login_statement->bind_param("sss", $username, $password, $key);
-    $login_statement->execute();
-    $statement_result = $login_statement->get_result();
-
-    # If there is a row in the result, then an account matches the entered username and password
-    if($statement_result->num_rows > 0) {
-        # Store the account's info to the session so other pages can access it
-        $result_row = mysqli_fetch_assoc($statement_result);
-        $_SESSION['accountID'] = $result_row['AccountID'];
-        $_SESSION['username'] = $result_row['Username'];
-        $_SESSION['wins'] = $result_row['Wins'];
-        $_SESSION['losses'] = $result_row['Losses'];
-        header("Location: RockPaperScissors.html"); # Redirect after successful login
-    } else {
-        $_SESSION['login failed'] = true;
-        header("Location: user_login.php"); # Redirect to same page with unsuccessful login, will display message to user
-    }
+require_once __DIR__ . '/../config/db_login.php';
+rps_require_post();
+$username = trim(rps_post('username'));
+$password = rps_post('password');
+$db = rps_database();
+$stmt = $db->prepare('SELECT AccountID, Username, Password, Wins, Losses FROM Account WHERE Username = ? LIMIT 1');
+$stmt->bind_param('s', $username);
+$stmt->execute();
+$row = $stmt->get_result()->fetch_assoc();
+if ($row && $password !== '' && strlen($password) <= 72 &&
+    !str_contains($password, chr(0)) && password_verify($password, $row['Password'])) {
+    session_regenerate_id(true);
+    $_SESSION = ['accountID' => (int)$row['AccountID'], 'username' => $row['Username'],
+                'wins' => (int)$row['Wins'], 'losses' => (int)$row['Losses']];
+    header('Location: RockPaperScissors.html', true, 303);
+} else {
+    $_SESSION = ['login failed' => true];
+    header('Location: user_login.php', true, 303);
 }
-?>
+exit;
